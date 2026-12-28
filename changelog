@@ -1,0 +1,16 @@
+* Sat Dec 26 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-5
+- test: move cases to GLib fixtures and remove their folders
+
+* Fri Dec 25 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-4
+- test: cover the system service, Open Desktop and Pairing1 on a private bus
+
+* Fri Dec 25 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-3
+- ci: release from a green main
+
+* Fri Dec 25 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-2
+- ci: install oculus-link for the tests
+- build: use the packaged oculus-link library; run tests in CI
+
+* Wed Dec 23 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-1
+- Initial package: pair a person's computers on their tailnet, open the other computer's screen, and open channels to services on it
+
