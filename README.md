@@ -1,14 +1,14 @@
-# oculus-pairing
+# orbylis-pairing
 
-Pairs an account on this computer with the same person's account on another Oculus computer on the Tailscale network,
+Pairs an account on this computer with the same person's account on another Orbylis computer on the Tailscale network,
 the way Family links a parent and a child. Not specific to any app: a pairing gives the two accounts SSH to each other
 and is the thing apps use to reach "my other computer".
 
-- `oculus-pairingd` (root, system bus `com.oculusdesktop.PairingD1`): the handshake, the SSH files, `sudo` detection,
+- `orbylis-pairingd` (root, system bus `org.orbylis.PairingD1`): the handshake, the SSH files, `sudo` detection,
   unpair. Listens on port 47633 on the Tailscale address only.
-- `oculus-link` (a library, its own package): signing, replay guard, sealed envelopes, `tailscale` calls, HTTP client, shared with
-  oculus-family.
-- `oculus-settings-pairing`: the Settings page.
+- `orbylis-link` (a library, its own package): signing, replay guard, sealed envelopes, `tailscale` calls, HTTP client, shared with
+  orbylis-family.
+- `orbylis-settings-pairing`: the Settings page.
 
 ## Handshake (`src/Engine.vala`)
 
@@ -26,10 +26,10 @@ that swaps keys makes the two numbers differ. Three wrong numbers cancel the req
 
 ## SSH (`src/SshFiles.vala`)
 
-Per pairing: an ed25519 key in `~/.ssh/oculus-pair/<link>`, the peer's key in `authorized_keys` as
-`from="100.64.0.0/10,fd7a:115c:a1e0::/48",no-agent-forwarding,no-X11-forwarding ssh-ed25519 … oculus-pair:<link>`, the
-peer's host key in `~/.ssh/oculus-pair/known_hosts` under a `HostKeyAlias` (never trust-on-first-use), and a `Host`
-block in `~/.ssh/config.d/oculus-pair` with `StrictHostKeyChecking yes`. Unpair removes all of it by the link id.
+Per pairing: an ed25519 key in `~/.ssh/orbylis-pair/<link>`, the peer's key in `authorized_keys` as
+`from="100.64.0.0/10,fd7a:115c:a1e0::/48",no-agent-forwarding,no-X11-forwarding ssh-ed25519 … orbylis-pair:<link>`, the
+peer's host key in `~/.ssh/orbylis-pair/known_hosts` under a `HostKeyAlias` (never trust-on-first-use), and a `Host`
+block in `~/.ssh/config.d/orbylis-pair` with `StrictHostKeyChecking yes`. Unpair removes all of it by the link id.
 
 sshd is the image's own `sshd.service` (enabled by Fedora's preset); pairing only makes sure it runs (its defaults already take public keys). Reaching it from the tailnet is the `tailscale` firewall zone's job (the `ssh` service is already in it).
 

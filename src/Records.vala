@@ -1,10 +1,10 @@
 /* What this computer keeps about each pairing: one record per local account and peer account, in one root-only file. */
 namespace Pairing {
-    using OculusLink;
+    using OrbylisLink;
 
     public const uint16 PORT = 47633;
     public const int PROTOCOL_VERSION = 1;
-    public const string SERVICE = "oculus-pairing";
+    public const string SERVICE = "orbylis-pairing";
     /* How long a pairing request may wait for the other person */
     public const int64 REQUEST_LIFETIME = 600;
     public const int MAX_NUMBER_TRIES = 3;
@@ -29,7 +29,7 @@ namespace Pairing {
         public string my_box_secret { get; set; default = ""; }
         public string peer_sign_key { get; set; default = ""; }
         public string peer_box_key { get; set; default = ""; }
-        /* The SSH key pair made for this pairing (the private half stays in the account's ~/.ssh/oculus-pair) */
+        /* The SSH key pair made for this pairing (the private half stays in the account's ~/.ssh/orbylis-pair) */
         public string peer_ssh_key { get; set; default = ""; }
         public string[] peer_host_keys = {};
         public int64 created { get; set; default = 0; }

@@ -1,12 +1,12 @@
-/* oculus-pairingd: pairs an account on this computer with the same person's account on another. Runs as root on the
- * system bus as com.oculusdesktop.PairingD1 (it writes into people's home folders, reads sshd's host keys and asks
+/* orbylis-pairingd: pairs an account on this computer with the same person's account on another. Runs as root on the
+ * system bus as org.orbylis.PairingD1 (it writes into people's home folders, reads sshd's host keys and asks
  * sudo what an account may do); the session service and Settings are its clients. Who is asking is the bus's say. */
 namespace Pairing {
-    using OculusLink;
+    using OrbylisLink;
 
-    [DBus (name = "com.oculusdesktop.PairingD1")]
+    [DBus (name = "org.orbylis.PairingD1")]
     public class Daemon : Object {
-        private const string STATE_DIR = "/var/lib/oculus-pairing";
+        private const string STATE_DIR = "/var/lib/orbylis-pairing";
 
         /* GetState () changed */
         public signal void changed ();
@@ -207,7 +207,7 @@ namespace Pairing {
             if (peer == null || !peer.online) {
                 throw new LinkError.UNREACHABLE (_("That computer is not on."));
             }
-            yield authorize (sender, "com.oculusdesktop.pairing.pair",
+            yield authorize (sender, "org.orbylis.pairing.pair",
                              _("Authentication is required to pair this account with %s").printf (peer.name));
             var started = yield engine.start (account, peer);
             var builder = new Json.Builder ();
@@ -252,7 +252,7 @@ namespace Pairing {
             if (incoming == null) {
                 throw new LinkError.REFUSED (_("That request is no longer open."));
             }
-            yield authorize (sender, "com.oculusdesktop.pairing.pair",
+            yield authorize (sender, "org.orbylis.pairing.pair",
                              _("Authentication is required to pair this account with %s").printf (incoming.peer_name));
             yield engine.accept (link, account, number);
         }

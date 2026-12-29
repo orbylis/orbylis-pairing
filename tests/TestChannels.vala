@@ -1,6 +1,6 @@
 /* Services (the list and its path rules) and Channels (a socket here that leads, through "ssh", to a socket there).
  * `ssh` is replaced by a program that runs the remote command on this computer, so the whole path is exercised
- * except the network: listener -> subprocess -> oculus-pairing-bridge -> the service's socket. */
+ * except the network: listener -> subprocess -> orbylis-pairing-bridge -> the service's socket. */
 using Pairing;
 
 void remove_tree (string path) {
@@ -41,12 +41,12 @@ string temp_dir () {
 
 void test_services () throws GLib.Error {
     var dir = temp_dir ();
-    FileUtils.set_contents (Path.build_filename (dir, "models.conf"), "[Service]\nName=Models\nSocket=%t/oculus-models/api.sock\n");
+    FileUtils.set_contents (Path.build_filename (dir, "models.conf"), "[Service]\nName=Models\nSocket=%t/orbylis-models/api.sock\n");
     FileUtils.set_contents (Path.build_filename (dir, "evil.conf"), "[Service]\nSocket=/etc/shadow\n");
     FileUtils.set_contents (Path.build_filename (dir, "up.conf"), "[Service]\nSocket=%t/../../etc/shadow\n");
     FileUtils.set_contents (Path.build_filename (dir, "Bad Name.conf"), "[Service]\nSocket=%t/x\n");
     var services = new Services ({ dir });
-    assert_cmpstr (services.socket ("models", "/run/user/1000"), CompareOperator.EQ, "/run/user/1000/oculus-models/api.sock");
+    assert_cmpstr (services.socket ("models", "/run/user/1000"), CompareOperator.EQ, "/run/user/1000/orbylis-models/api.sock");
     assert_null (services.socket ("evil", "/run/user/1000"));
     assert_null (services.socket ("up", "/run/user/1000"));
     assert_null (services.socket ("../models", "/run/user/1000"));
@@ -58,10 +58,10 @@ void test_services () throws GLib.Error {
 
 void test_channel () throws GLib.Error {
     var runtime = temp_dir ();
-    var remote = Path.build_filename (runtime, "oculus-models");
+    var remote = Path.build_filename (runtime, "orbylis-models");
     DirUtils.create_with_parents (remote, 0700);
     var services_dir = temp_dir ();
-    FileUtils.set_contents (Path.build_filename (services_dir, "models.conf"), "[Service]\nSocket=%t/oculus-models/api.sock\n");
+    FileUtils.set_contents (Path.build_filename (services_dir, "models.conf"), "[Service]\nSocket=%t/orbylis-models/api.sock\n");
 
     // The "service": answers a line with the line in capitals
     var server = new SocketService ();

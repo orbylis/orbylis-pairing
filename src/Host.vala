@@ -1,6 +1,6 @@
 /* What the engine needs from the computer it runs on. The real one reads accounts and sshd; tests give it a folder. */
 namespace Pairing {
-    using OculusLink;
+    using OrbylisLink;
 
     public interface Host : Object {
         /* Hands a request from a paired computer to the program that registered for `service` (handlers.d), on behalf

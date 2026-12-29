@@ -1,5 +1,5 @@
 using Pairing;
-using OculusLink;
+using OrbylisLink;
 
 async void t_handshake () throws GLib.Error {
     Node deck, shed;
@@ -27,7 +27,7 @@ async void t_handshake () throws GLib.Error {
     var deck_pub = read_file (SshFiles.key_path (deck_home, a.id) + ".pub").split (" ")[1];
     assert_true (deck_pub in shed_auth);
     assert_true (shed_auth.has_prefix ("from=\"100.64.0.0/10,fd7a:115c:a1e0::/48\""));
-    assert_true (shed_auth.strip ().has_suffix ("oculus-pair:" + a.id));
+    assert_true (shed_auth.strip ().has_suffix ("orbylis-pair:" + a.id));
     // ... and the other way
     var shed_pub = read_file (SshFiles.key_path (shed_home, a.id) + ".pub").split (" ")[1];
     assert_true (shed_pub in read_file (Path.build_filename (deck_home, ".ssh", "authorized_keys")));
@@ -365,7 +365,7 @@ async void t_relayed_unpair () throws GLib.Error {
     yield shed.engine.collect ();
     assert_cmpint (shed.store.pairs.size, CompareOperator.EQ, 0);
     assert_cmpint (relay.relay_box.size, CompareOperator.EQ, 0);
-    assert_false (FileUtils.test (Path.build_filename (shed.host.home_of ("alex"), ".ssh", "oculus-pair", id), FileTest.EXISTS));
+    assert_false (FileUtils.test (Path.build_filename (shed.host.home_of ("alex"), ".ssh", "orbylis-pair", id), FileTest.EXISTS));
 }
 
 async void t_relayed_forgery () throws GLib.Error {
@@ -424,7 +424,7 @@ void test_ssh_lines () {
     try {
         var line = SshFiles.authorized_line ("ssh-ed25519 AAAAC3Nza comment", "0123456789abcdef");
         assert_cmpstr (line, CompareOperator.EQ,
-                       "from=\"100.64.0.0/10,fd7a:115c:a1e0::/48\",no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAAC3Nza oculus-pair:0123456789abcdef");
+                       "from=\"100.64.0.0/10,fd7a:115c:a1e0::/48\",no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAAC3Nza orbylis-pair:0123456789abcdef");
     } catch (LinkError e) {
         assert_not_reached ();
     }

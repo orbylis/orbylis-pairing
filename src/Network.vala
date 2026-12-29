@@ -1,7 +1,7 @@
 /* The tailnet as the engine sees it: who is there, and how to call them. The real one is tailscaled and HTTP; tests
  * connect engines to each other directly. */
 namespace Pairing {
-    using OculusLink;
+    using OrbylisLink;
 
     public class NetState : Object {
         public Peer self { get; set; default = new Peer (); }
@@ -76,7 +76,7 @@ namespace Pairing {
                 }
                 try {
                     var reply = yield family.get_hello (peer.ip);
-                    if (str (reply, "service") == "oculus-family" && reply.has_member ("relay")
+                    if (str (reply, "service") == "orbylis-family" && reply.has_member ("relay")
                         && reply.get_boolean_member ("relay")) {
                         found += peer.ip;
                     }

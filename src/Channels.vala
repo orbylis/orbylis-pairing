@@ -1,5 +1,5 @@
 /* Channels to the services of paired computers. For each (computer, service) a socket is made in this session's
- * runtime directory, and every connection to it runs `ssh <alias> oculus-pairing-bridge <service>` and joins the two.
+ * runtime directory, and every connection to it runs `ssh <alias> orbylis-pairing-bridge <service>` and joins the two.
  * Nothing is open on the network: ssh uses the pinned host key and the pairing's key, and the other computer's bridge
  * only reaches the services it offers. */
 namespace Pairing {
@@ -76,7 +76,7 @@ namespace Pairing {
                     command += part;
                 }
                 command += alias;
-                command += "oculus-pairing-bridge";
+                command += "orbylis-pairing-bridge";
                 command += service;
                 var process = new Subprocess.newv (command, SubprocessFlags.STDIN_PIPE | SubprocessFlags.STDOUT_PIPE);
                 pump.begin (connection.input_stream, process.get_stdin_pipe ());

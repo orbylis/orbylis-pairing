@@ -5,9 +5,9 @@ After=network.target tailscaled.service
 
 [Service]
 Type=dbus
-BusName=com.oculusdesktop.PairingD1
-ExecStart=@libexecdir@/oculus-pairingd
-StateDirectory=oculus-pairing
+BusName=org.orbylis.PairingD1
+ExecStart=@libexecdir@/orbylis-pairingd
+StateDirectory=orbylis-pairing
 StateDirectoryMode=0700
 Restart=on-failure
 RestartSec=5

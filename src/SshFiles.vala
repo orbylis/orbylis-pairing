@@ -1,10 +1,10 @@
 /* The files an account's SSH uses for one pairing: its key pair, who may sign in, who it trusts, and a name to
  * connect by. Everything is written for a home folder given, and removed again by the pairing's id alone. */
 namespace Pairing.SshFiles {
-    using OculusLink;
+    using OrbylisLink;
 
-    public const string DIR = "oculus-pair";
-    public const string MARK = "oculus-pair:";
+    public const string DIR = "orbylis-pair";
+    public const string MARK = "orbylis-pair:";
 
     public string pair_dir (string home) {
         return Path.build_filename (home, ".ssh", DIR);
@@ -19,7 +19,7 @@ namespace Pairing.SshFiles {
     }
 
     public string config_path (string home) {
-        return Path.build_filename (home, ".ssh", "config.d", "oculus-pair");
+        return Path.build_filename (home, ".ssh", "config.d", "orbylis-pair");
     }
 
     /* A key as `authorized_keys` takes it: only from the tailnet, nothing forwarded, and named by the pairing */

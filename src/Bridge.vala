@@ -1,4 +1,4 @@
-/* oculus-pairing-bridge SERVICE: run on this computer by a paired one over SSH. Connects standard input and output
+/* orbylis-pairing-bridge SERVICE: run on this computer by a paired one over SSH. Connects standard input and output
  * to the named service's socket, so that the other computer's program can talk to it as if it were here. It is run as
  * the paired account and can only do what that account can; the list of services keeps it to the ones offered. */
 namespace Pairing {
@@ -55,7 +55,7 @@ int main (string[] args) {
         return Pairing.run_bridge (args[3], new Pairing.Services ({ args[2] }), Environment.get_user_runtime_dir ());
     }
     if (args.length != 2) {
-        stderr.printf ("Usage: oculus-pairing-bridge SERVICE\n");
+        stderr.printf ("Usage: orbylis-pairing-bridge SERVICE\n");
         return 2;
     }
     return Pairing.run_bridge (args[1], new Pairing.Services (), Environment.get_user_runtime_dir ());

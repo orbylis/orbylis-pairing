@@ -1,6 +1,6 @@
 /* A computer in a folder, for tests: homes under it, keys from the real ssh-keygen. */
 namespace Pairing {
-    using OculusLink;
+    using OrbylisLink;
 
     public class TestHost : Object, Host {
         public string root { get; construct; }
@@ -48,7 +48,7 @@ namespace Pairing {
             SshFiles.make_dir (SshFiles.pair_dir (home), -1, -1);
             var path = SshFiles.key_path (home, link);
             var process = new Subprocess (SubprocessFlags.STDOUT_SILENCE | SubprocessFlags.STDERR_SILENCE,
-                                          "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "oculus-pair:" + link, "-f", path);
+                                          "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "orbylis-pair:" + link, "-f", path);
             yield process.wait_async ();
             string text;
             FileUtils.get_contents (path + ".pub", out text);

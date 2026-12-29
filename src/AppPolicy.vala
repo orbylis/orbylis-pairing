@@ -1,6 +1,6 @@
 /* Which apps may use a paired computer. Programs of the system are trusted; an app from Flatpak is not until the
  * person says so in Settings. An app that asks and is refused is remembered, so that Settings can show it with a switch.
- * Kept per account in ~/.config/oculus-pairing/apps.json, by the session service. */
+ * Kept per account in ~/.config/orbylis-pairing/apps.json, by the session service. */
 namespace Pairing {
     public class AppPolicy : Object {
         public string path { get; construct; }

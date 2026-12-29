@@ -1,13 +1,13 @@
-/* Runs oculus-pairingd on the system bus. Kept apart from Daemon.vala so tests can build the daemon without it. */
+/* Runs orbylis-pairingd on the system bus. Kept apart from Daemon.vala so tests can build the daemon without it. */
 namespace Pairing {
-    using OculusLink;
+    using OrbylisLink;
 
     private static async void serve (MainLoop loop) throws GLib.Error {
         var connection = yield Bus.get (BusType.SYSTEM);
         var daemon = new Daemon ();
         yield daemon.start (connection, Environment.get_variable ("STATE_DIRECTORY"));
-        connection.register_object ("/com/oculusdesktop/PairingD1", daemon);
-        Bus.own_name_on_connection (connection, "com.oculusdesktop.PairingD1", BusNameOwnerFlags.NONE, null, () => {
+        connection.register_object ("/org/orbylis/PairingD1", daemon);
+        Bus.own_name_on_connection (connection, "org.orbylis.PairingD1", BusNameOwnerFlags.NONE, null, () => {
             critical ("Could not own the bus name");
             loop.quit ();
         });

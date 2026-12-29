@@ -1,10 +1,10 @@
-/* oculus-pairing-agent: the pairing service of a signed-in session (com.oculusdesktop.Pairing1 on the session bus).
+/* orbylis-pairing-agent: the pairing service of a signed-in session (org.orbylis.Pairing1 on the session bus).
  * It tells the person when another computer asks to pair, hosts "Open Desktop" for this session, and is what apps
- * talk to. The system service (oculus-pairingd) does the real work; this is its voice in the session. */
+ * talk to. The system service (orbylis-pairingd) does the real work; this is its voice in the session. */
 namespace Pairing {
-    using OculusLink;
+    using OrbylisLink;
 
-    [DBus (name = "com.oculusdesktop.PairingD1")]
+    [DBus (name = "org.orbylis.PairingD1")]
     private interface System : Object {
         public signal void request_received (string link, string peer_name, string peer_account);
         public abstract async void register_agent () throws GLib.Error;
@@ -18,7 +18,7 @@ namespace Pairing {
         private Pairing1 service;
 
         public Agent () {
-            Object (application_id: "com.oculusdesktop.PairingAgent", flags: ApplicationFlags.IS_SERVICE);
+            Object (application_id: "org.orbylis.PairingAgent", flags: ApplicationFlags.IS_SERVICE);
         }
 
         public override void startup () {
@@ -37,12 +37,12 @@ namespace Pairing {
             disconnect.activate.connect (() => viewer.stop_all ());
             add_action (disconnect);
 
-            channels = new Channels (Path.build_filename (Environment.get_user_runtime_dir (), "oculus-pairing", "channels"));
+            channels = new Channels (Path.build_filename (Environment.get_user_runtime_dir (), "orbylis-pairing", "channels"));
             service = new Pairing1 (channels, new Services (),
-                                  new AppPolicy (Path.build_filename (Environment.get_user_config_dir (), "oculus-pairing", "apps.json")));
-            Bus.own_name (BusType.SESSION, "com.oculusdesktop.Pairing1", BusNameOwnerFlags.NONE, (connection) => {
+                                  new AppPolicy (Path.build_filename (Environment.get_user_config_dir (), "orbylis-pairing", "apps.json")));
+            Bus.own_name (BusType.SESSION, "org.orbylis.Pairing1", BusNameOwnerFlags.NONE, (connection) => {
                 try {
-                    connection.register_object ("/com/oculusdesktop/Pairing1", service);
+                    connection.register_object ("/org/orbylis/Pairing1", service);
                 } catch (GLib.Error e) {
                     warning ("Could not offer Pairing1: %s", e.message);
                 }
@@ -67,8 +67,8 @@ namespace Pairing {
         private async void offer_desktop () {
             try {
                 var bus = yield Bus.get (BusType.SYSTEM);
-                bus.register_object ("/com/oculusdesktop/PairingViewer", viewer);
-                Bus.watch_name_on_connection (bus, "com.oculusdesktop.PairingD1", BusNameWatcherFlags.NONE, () => {
+                bus.register_object ("/org/orbylis/PairingViewer", viewer);
+                Bus.watch_name_on_connection (bus, "org.orbylis.PairingD1", BusNameWatcherFlags.NONE, () => {
                     register.begin ();
                 });
             } catch (GLib.Error e) {
@@ -78,8 +78,8 @@ namespace Pairing {
 
         private async System system () throws GLib.Error {
             if (proxy == null) {
-                proxy = yield Bus.get_proxy<System> (BusType.SYSTEM, "com.oculusdesktop.PairingD1",
-                                                     "/com/oculusdesktop/PairingD1");
+                proxy = yield Bus.get_proxy<System> (BusType.SYSTEM, "org.orbylis.PairingD1",
+                                                     "/org/orbylis/PairingD1");
                 proxy.request_received.connect (on_request);
             }
             return proxy;

@@ -12,7 +12,7 @@
  *
  * Nothing is trusted on first use: SSH host keys and keys come from this exchange only. */
 namespace Pairing {
-    using OculusLink;
+    using OrbylisLink;
 
     public class Outgoing : Object {
         public string link { get; set; default = ""; }

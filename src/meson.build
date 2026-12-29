@@ -3,7 +3,7 @@ core_files = files('Ports.vala', 'Records.vala', 'SshFiles.vala', 'Sudo.vala', '
 channel_files = files('Services.vala', 'Channels.vala', 'AppPolicy.vala')
 
 executable(
-    'oculus-pairingd',
+    'orbylis-pairingd',
     core_files, 'Services.vala', 'Desktop.vala', 'RealHost.vala', 'Server.vala', 'Daemon.vala', 'DaemonMain.vala',
     dependencies: core_deps + [dependency('gio-unix-2.0'), dependency('polkit-gobject-1')],
     vala_args: ['--vapidir', meson.project_source_root() / 'vapi', '--pkg', 'config'],
@@ -12,7 +12,7 @@ executable(
 )
 
 executable(
-    'oculus-pairing-agent',
+    'orbylis-pairing-agent',
     'Agent.vala', 'Viewer.vala', 'Ports.vala', 'Pairing1.vala', 'Channels.vala', 'Services.vala', 'AppPolicy.vala',
     dependencies: [
         dependency('glib-2.0'), dependency('gio-2.0'), dependency('gio-unix-2.0'), dependency('json-glib-1.0'),
@@ -24,7 +24,7 @@ executable(
 )
 
 bridge_exe = executable(
-    'oculus-pairing-bridge',
+    'orbylis-pairing-bridge',
     'Bridge.vala', 'Services.vala',
     dependencies: core_deps + [dependency('gio-unix-2.0')],
     install: true,

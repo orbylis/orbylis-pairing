@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.orbylis.PairingAgent
+Exec=@libexecdir@/orbylis-pairing-agent
+SystemdService=orbylis-pairing-agent.service

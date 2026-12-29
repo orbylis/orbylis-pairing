@@ -2,11 +2,11 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
 <policyconfig>
-  <vendor>Oculus Desktop</vendor>
-  <vendor_url>https://oculusdesktop.com</vendor_url>
+  <vendor>Orbylis Desktop</vendor>
+  <vendor_url>https://orbylis.org</vendor_url>
 
   <!-- The person's own password, on both computers: nothing is typed into the other one -->
-  <action id="com.oculusdesktop.pairing.pair">
+  <action id="org.orbylis.pairing.pair">
     <description>Pair this account with another computer</description>
     <message>Authentication is required to pair this account with another computer</message>
     <defaults>

@@ -1,12 +1,12 @@
 /* "Open Desktop", on the computer being opened: finds the account's session (or starts an off-screen one), has its
  * agent share it with a password made here for this once, and says what the other computer needs to connect.
- * Runs as root, inside oculus-pairingd. */
+ * Runs as root, inside orbylis-pairingd. */
 namespace Pairing {
-    using OculusLink;
+    using OrbylisLink;
 
     public class Desktop : Object {
-        public const string AGENT_PATH = "/com/oculusdesktop/PairingViewer";
-        public const string AGENT_INTERFACE = "com.oculusdesktop.PairingViewer";
+        public const string AGENT_PATH = "/org/orbylis/PairingViewer";
+        public const string AGENT_INTERFACE = "org.orbylis.PairingViewer";
 
         private DBusConnection bus;
         /* The session agent of each account that has one, as the system bus names it */
@@ -32,7 +32,7 @@ namespace Pairing {
 
         private static string unit_of (int uid) {
             unowned var entry = Posix.getpwuid ((Posix.uid_t) uid);
-            return "oculus-remote-desktop@%s.service".printf (entry != null ? entry.pw_name : "%d".printf (uid));
+            return "orbylis-remote-desktop@%s.service".printf (entry != null ? entry.pw_name : "%d".printf (uid));
         }
 
         private async void systemd_unit (string method, string unit) throws GLib.Error {

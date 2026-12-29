@@ -1,7 +1,7 @@
 /* An HTTP server on the Tailscale address only. tailscaled says which device is calling and whose it is; the engine
  * decides what that caller may ask. */
 namespace Pairing {
-    using OculusLink;
+    using OrbylisLink;
 
     public class Server : Object {
         private const size_t MAX_BODY = 64 * 1024;

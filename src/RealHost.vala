@@ -1,10 +1,10 @@
 /* The computer itself: its accounts, its sshd and sudo. Runs as root. */
 namespace Pairing {
-    using OculusLink;
+    using OrbylisLink;
 
     public class RealHost : Object, Host {
-        public const string REMOTE_ADMIN_GROUP = "oculus-remote-admin";
-        public string family_links { get; set; default = "/var/lib/oculus-family/links.json"; }
+        public const string REMOTE_ADMIN_GROUP = "orbylis-remote-admin";
+        public string family_links { get; set; default = "/var/lib/orbylis-family/links.json"; }
         public Desktop? desktop { get; set; default = null; }
 
         private unowned Posix.Passwd entry (string account) throws GLib.Error {
@@ -164,7 +164,7 @@ namespace Pairing {
             }
         }
 
-        public const string HANDLERS = "/usr/share/oculus-pairing/handlers.d";
+        public const string HANDLERS = "/usr/share/orbylis-pairing/handlers.d";
 
         /* handlers.d/<service>.conf: [Handler] BusName= ObjectPath= Interface=; the program has Handle (account,
          * peer, payload) -> reply on the system bus, and decides for itself what to do */

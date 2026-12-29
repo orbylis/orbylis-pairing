@@ -3,17 +3,17 @@
  *
  *     [Service]
  *     Name=Models
- *     Socket=%t/oculus-models.sock
+ *     Socket=%t/orbylis-models.sock
  *
  * `%t` is the account's runtime directory on the computer that serves it (/run/user/<uid>). Only these sockets can be
  * reached through a pairing; a service name is never turned into a path by anything but this file. */
 namespace Pairing {
     public class Services : Object {
-        public const string SYSTEM_DIR = "/usr/share/oculus-pairing/services.d";
+        public const string SYSTEM_DIR = "/usr/share/orbylis-pairing/services.d";
 
         private string[] directories;
 
-        public Services (string[] directories = { "/etc/oculus-pairing/services.d", SYSTEM_DIR }) {
+        public Services (string[] directories = { "/etc/orbylis-pairing/services.d", SYSTEM_DIR }) {
             this.directories = directories;
         }
 

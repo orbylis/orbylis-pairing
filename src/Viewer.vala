@@ -5,9 +5,9 @@
  * other computer leaves. Nothing is stored: the certificate lives in the session's runtime folder, the password only
  * in the server's memory. */
 namespace Pairing {
-    using OculusLink;
+    using OrbylisLink;
 
-    [DBus (name = "com.oculusdesktop.PairingViewer")]
+    [DBus (name = "org.orbylis.PairingViewer")]
     public class Viewer : Object {
         private const string SERVER = "/usr/libexec/gnome-remote-desktop-daemon";
         private const string NOTIFICATION = "desktop-in-use";
@@ -28,12 +28,12 @@ namespace Pairing {
 
         /* `address` is the paired computer's on the tailnet: nothing else is let in. Returns the certificate's
          * fingerprint once the server takes connections. Only the system can call this
-         * (com.oculusdesktop.PairingD1.conf). */
+         * (org.orbylis.PairingD1.conf). */
         public async void start (string computer, string address, string password, out string fingerprint) throws GLib.Error {
             stop ();
             cancel_linger ();
 
-            var directory = Path.build_filename (Environment.get_user_runtime_dir (), "oculus-pairing");
+            var directory = Path.build_filename (Environment.get_user_runtime_dir (), "orbylis-pairing");
             DirUtils.create_with_parents (directory, 0700);
             var cert = Path.build_filename (directory, "tls.crt");
             var key = Path.build_filename (directory, "tls.key");
@@ -46,11 +46,11 @@ namespace Pairing {
             fingerprint = fingerprint_of (cert);
 
             var launcher = new SubprocessLauncher (SubprocessFlags.STDIN_PIPE | SubprocessFlags.STDOUT_PIPE);
-            launcher.setenv ("OCULUS_ASSIST_CERT", cert, true);
-            launcher.setenv ("OCULUS_ASSIST_KEY", key, true);
-            launcher.setenv ("OCULUS_ASSIST_PEER", address, true);
-            launcher.setenv ("OCULUS_ASSIST_CONTROL", "1", true);
-            var started = launcher.spawnv ({ SERVER, "--oculus-assist", "--rdp-port", DESKTOP_PORT.to_string () });
+            launcher.setenv ("ORBYLIS_ASSIST_CERT", cert, true);
+            launcher.setenv ("ORBYLIS_ASSIST_KEY", key, true);
+            launcher.setenv ("ORBYLIS_ASSIST_PEER", address, true);
+            launcher.setenv ("ORBYLIS_ASSIST_CONTROL", "1", true);
+            var started = launcher.spawnv ({ SERVER, "--orbylis-assist", "--rdp-port", DESKTOP_PORT.to_string () });
             server = started;
             // Not on the command line, where every account could read it
             var input = started.get_stdin_pipe ();

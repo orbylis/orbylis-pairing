@@ -1,15 +1,15 @@
-/* com.oculusdesktop.Pairing1, on the session bus: what an app uses to find the person's other computers and reach
- * services on them. It is the voice of oculus-pairingd to apps; apps never see keys or addresses, only a Unix socket
+/* org.orbylis.Pairing1, on the session bus: what an app uses to find the person's other computers and reach
+ * services on them. It is the voice of orbylis-pairingd to apps; apps never see keys or addresses, only a Unix socket
  * that leads to the named service. */
 namespace Pairing {
-    [DBus (name = "com.oculusdesktop.PairingD1")]
+    [DBus (name = "org.orbylis.PairingD1")]
     private interface PairingService : Object {
         public signal void changed ();
         public abstract async string get_state () throws GLib.Error;
         public abstract async bool reach (string pair_id) throws GLib.Error;
     }
 
-    [DBus (name = "com.oculusdesktop.Pairing1")]
+    [DBus (name = "org.orbylis.Pairing1")]
     public class Pairing1 : Object {
         private Channels channels;
         private Services services;
@@ -29,8 +29,8 @@ namespace Pairing {
 
         private async PairingService connect () throws GLib.Error {
             if (daemon == null) {
-                var proxy = yield Bus.get_proxy<PairingService> (BusType.SYSTEM, "com.oculusdesktop.PairingD1",
-                                                         "/com/oculusdesktop/PairingD1");
+                var proxy = yield Bus.get_proxy<PairingService> (BusType.SYSTEM, "org.orbylis.PairingD1",
+                                                         "/org/orbylis/PairingD1");
                 proxy.changed.connect (() => compare.begin ());
                 daemon = proxy;
             }

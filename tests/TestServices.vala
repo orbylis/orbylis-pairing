@@ -1,7 +1,7 @@
 /* The system service (Daemon) and the session's Pairing1, over private buses. The computer is a folder (TestHost),
  * `tailscale` is a script, and the two computers that pair are two loopback addresses. */
 using Pairing;
-using OculusLink;
+using OrbylisLink;
 
 [DBus (name = "org.freedesktop.PolicyKit1.Authority")]
 public class FakeAuthority : Object {
@@ -68,7 +68,7 @@ public class FakeSystemd : Object {
     }
 }
 
-[DBus (name = "com.oculusdesktop.PairingViewer")]
+[DBus (name = "org.orbylis.PairingViewer")]
 public class FakeViewer : Object {
     [DBus (visible = false)]
     public bool broken = false;
@@ -88,7 +88,7 @@ public class FakeViewer : Object {
 }
 
 /* The system service as Pairing1 sees it */
-[DBus (name = "com.oculusdesktop.PairingD1")]
+[DBus (name = "org.orbylis.PairingD1")]
 public class FakePairingD : Object {
     public signal void changed ();
     [DBus (visible = false)]
@@ -240,7 +240,7 @@ private Variant? call (string name, string path, string iface, string method, Va
 }
 
 private Variant? daemon_call (string method, Variant? args, out string failure) {
-    return call ("com.oculusdesktop.PairingD1", "/com/oculusdesktop/PairingD1", "com.oculusdesktop.PairingD1", method,
+    return call ("org.orbylis.PairingD1", "/org/orbylis/PairingD1", "org.orbylis.PairingD1", method,
                  args, out failure);
 }
 
@@ -336,11 +336,11 @@ private void test_daemon () {
     });
     wait_for (() => ready);
     try {
-        objects += system_side.register_object ("/com/oculusdesktop/PairingD1", daemon);
+        objects += system_side.register_object ("/org/orbylis/PairingD1", daemon);
     } catch (IOError e) {
         error (e.message);
     }
-    own ("com.oculusdesktop.PairingD1");
+    own ("org.orbylis.PairingD1");
     var changes = 0;
     daemon.changed.connect (() => changes++);
 
@@ -390,7 +390,7 @@ private void test_daemon () {
     });
     wait_for (() => accepted && count ("pairs") == 1);
     assert_cmpint (changes, CompareOperator.GT, 0);
-    assert_cmpstr (authority.asked[0], CompareOperator.EQ, "com.oculusdesktop.pairing.pair");
+    assert_cmpstr (authority.asked[0], CompareOperator.EQ, "org.orbylis.pairing.pair");
     assert_cmpstr (json (daemon_text ("GetPairing", s (link))).get_string_member ("state"), CompareOperator.EQ, "done");
     assert_cmpstr (json (daemon_text ("GetPairing", s ("nothing"))).get_string_member ("state"),
                    CompareOperator.EQ, "failed");
@@ -509,7 +509,7 @@ private void test_desktop () {
     assert_cmpstr (details.get_string_member ("fingerprint"), CompareOperator.EQ, "AA:BB");
     assert_cmpuint (details.get_string_member ("password").length, CompareOperator.GT, 8);
     assert_cmpuint (systemd.calls.length, CompareOperator.EQ, 1);
-    assert_true (systemd.calls[0].has_prefix ("start oculus-remote-desktop@"));
+    assert_true (systemd.calls[0].has_prefix ("start orbylis-remote-desktop@"));
 
     /* Left alone: the desktop this started is stopped, once */
     var done = false;
@@ -543,7 +543,7 @@ private void test_desktop () {
 }
 
 private Variant? pairing1 (out string failure, string method, Variant? args) {
-    return call ("com.oculusdesktop.Pairing1", "/com/oculusdesktop/Pairing1", "com.oculusdesktop.Pairing1", method, args,
+    return call ("org.orbylis.Pairing1", "/org/orbylis/Pairing1", "org.orbylis.Pairing1", method, args,
                  out failure);
 }
 
@@ -553,21 +553,21 @@ private void test_pairing1 () {
     DirUtils.create_with_parents (services_dir, 0700);
     try {
         FileUtils.set_contents (Path.build_filename (services_dir, "models.conf"),
-                                "[Service]\nSocket=%t/oculus-models.sock\n");
-        objects += system_side.register_object ("/com/oculusdesktop/PairingD1", daemon);
+                                "[Service]\nSocket=%t/orbylis-models.sock\n");
+        objects += system_side.register_object ("/org/orbylis/PairingD1", daemon);
     } catch (GLib.Error e) {
         error ("%s", e.message);
     }
-    own ("com.oculusdesktop.PairingD1");
+    own ("org.orbylis.PairingD1");
     var channels = new Channels (Path.build_filename (root, "channels"), { "false" });
     var service = new Pairing1 (channels, new Services ({ services_dir }),
                                 new AppPolicy (Path.build_filename (root, "apps.json")));
     try {
-        objects += system_side.register_object ("/com/oculusdesktop/Pairing1", service);
+        objects += system_side.register_object ("/org/orbylis/Pairing1", service);
     } catch (IOError e) {
         error (e.message);
     }
-    own ("com.oculusdesktop.Pairing1");
+    own ("org.orbylis.Pairing1");
     var changed = new GenericArray<string> ();
     service.peer_changed.connect ((peer) => changed.add (peer));
 

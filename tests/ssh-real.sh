@@ -42,8 +42,8 @@ stop_sshd() { [ -f $W/sshd.pid ] && kill $(cat $W/sshd.pid) 2>/dev/null; sleep 0
 trap 'stop_sshd; rm -rf $W' EXIT
 
 start_sshd $W/host_a
-LINK=$(ls $DECK/.ssh/oculus-pair | grep -E '^[0-9a-f]{16}$' | head -1)
-cp $DECK/.ssh/oculus-pair/$LINK $W/oldkey; chmod 600 $W/oldkey
+LINK=$(ls $DECK/.ssh/orbylis-pair | grep -E '^[0-9a-f]{16}$' | head -1)
+cp $DECK/.ssh/orbylis-pair/$LINK $W/oldkey; chmod 600 $W/oldkey
 
 out=$(ssh $CFG shed echo hello 2>&1 </dev/null | tr -d "\r"); echo "$out" | grep -qx hello && r=bad || r=ok
 check "refused from outside the tailnet (from= option)" $r
@@ -61,7 +61,7 @@ check "a different host key is refused" $r; [ $r = ok ] || echo "$out"
 stop_sshd
 start_sshd $W/host_a
 $FIX unpair $W $U >/dev/null
-grep -q "Host shed" $DECK/.ssh/config.d/oculus-pair 2>/dev/null && r=bad || r=ok
+grep -q "Host shed" $DECK/.ssh/config.d/orbylis-pair 2>/dev/null && r=bad || r=ok
 check "the name is gone from the deck after unpair" $r
 out=$(ssh -i $W/oldkey -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p $PORT $U@127.0.0.1 echo hello 2>&1 </dev/null | tr -d "\r")
 echo "$out" | grep -qx hello && r=bad || r=ok

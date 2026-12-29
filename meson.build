@@ -1,5 +1,5 @@
 project(
-    'com.oculusdesktop.pairing',
+    'org.orbylis.pairing',
     'vala', 'c',
     version: '0.1.0',
     license: 'GPL-3.0-or-later',
@@ -27,10 +27,10 @@ core_deps = [
     dependency('gee-0.8'),
     dependency('libsoup-3.0'),
     meson.get_compiler('c').find_library('sodium', has_headers: 'sodium.h'),
-    valac.find_library('oculus-sodium', has_headers: []),
+    valac.find_library('orbylis-sodium', has_headers: []),
     valac.find_library('posix'),
-    # Signing, envelopes and the HTTP client, shared with oculus-family
-    dependency('oculus-link-1'),
+    # Signing, envelopes and the HTTP client, shared with orbylis-family
+    dependency('orbylis-link-1'),
 ]
 
 subdir('data')

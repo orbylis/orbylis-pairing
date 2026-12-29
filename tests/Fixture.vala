@@ -1,5 +1,5 @@
 using Pairing;
-using OculusLink;
+using OrbylisLink;
 
 /* Pairs (or unpairs) two computers in folders for tests/ssh-real.sh, which then checks the files with a real ssh and
  * sshd. Usage: fixture pair DIR ACCOUNT | unpair DIR ACCOUNT. DIR/shed-host.pub is the shed's sshd host key. */
