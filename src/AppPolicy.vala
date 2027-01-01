@@ -64,6 +64,12 @@ namespace Pairing {
             return apps != null && apps[app] == "allowed";
         }
 
+        /* Whether the person, or an earlier try, has put this app on the list for this computer */
+        public bool knows (string peer, string app) {
+            var apps = table[peer];
+            return apps != null && apps.contains (app);
+        }
+
         /* An app tried and was not allowed: shown in Settings from now on */
         public void asked (string peer, string app) {
             var apps = table[peer];
