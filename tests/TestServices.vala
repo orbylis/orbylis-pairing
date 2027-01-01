@@ -553,12 +553,17 @@ private void test_pairing1 () {
     DirUtils.create_with_parents (services_dir, 0700);
     try {
         FileUtils.set_contents (Path.build_filename (services_dir, "models.conf"),
-                                "[Service]\nSocket=%t/orbylis-models.sock\n");
+                                "[Service]\nSocket=%t/orbylis-models.sock\nAllow=org.example.Own;\n");
         objects += system_side.register_object ("/org/orbylis/PairingD1", daemon);
     } catch (GLib.Error e) {
         error ("%s", e.message);
     }
     own ("org.orbylis.PairingD1");
+    var offers = new Services ({ services_dir });
+    assert_true (offers.allows_by_default ("models", "org.example.Own"));
+    assert_false (offers.allows_by_default ("models", "org.example.Chat"));
+    assert_false (offers.allows_by_default ("models", ""));
+    assert_false (offers.allows_by_default ("other", "org.example.Own"));
     var channels = new Channels (Path.build_filename (root, "channels"), { "false" });
     var service = new Pairing1 (channels, new Services ({ services_dir }),
                                 new AppPolicy (Path.build_filename (root, "apps.json")));

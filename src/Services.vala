@@ -5,6 +5,9 @@
  *     Name=Models
  *     Socket=%t/orbylis-models.sock
  *
+ * `Allow=` may name apps (Flatpak ids, separated by `;`) that are the service's own client and need not be allowed
+ * in Settings first; turning one off there still counts.
+ *
  * `%t` is the account's runtime directory on the computer that serves it (/run/user/<uid>). Only these sockets can be
  * reached through a pairing; a service name is never turned into a path by anything but this file. */
 namespace Pairing {
@@ -50,6 +53,23 @@ namespace Pairing {
                 }
             }
             return found;
+        }
+
+        /* Whether the service's file names `app` as its client */
+        public bool allows_by_default (string name, string app) {
+            if (!valid_name (name) || app == "") {
+                return false;
+            }
+            foreach (var directory in directories) {
+                var file = new KeyFile ();
+                try {
+                    file.load_from_file (Path.build_filename (directory, name + ".conf"), KeyFileFlags.NONE);
+                    return app in file.get_string_list ("Service", "Allow");
+                } catch (GLib.Error e) {
+                    continue;
+                }
+            }
+            return false;
         }
 
         /* The path of the service's socket for the account whose runtime directory is `runtime`, or null if there
