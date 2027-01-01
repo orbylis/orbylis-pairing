@@ -117,7 +117,7 @@ namespace Pairing {
                     throw new LinkError.INVALID ("The other computer answered badly");
                 }
             } catch (GLib.Error e) {
-                SshFiles.remove (host.home_of (account), entry.link);
+                yield forget_ssh (account, entry.link);
                 throw e;
             }
             entry.number = number_for (entry.link, entry.sign.public_key, entry.their_sign, entry.nonce,
@@ -145,11 +145,7 @@ namespace Pairing {
             }
             outgoing.unset (link);
             if (entry.state != "done") {
-                try {
-                    SshFiles.remove (host.home_of (entry.account), link);
-                } catch (GLib.Error e) {
-                    debug ("%s", e.message);
-                }
+                forget_ssh.begin (entry.account, link);
             }
             changed ();
         }
@@ -206,9 +202,7 @@ namespace Pairing {
             }
             yield host.enable_ssh ();
 
-            var home = host.home_of (account);
             var uid = host.uid_of (account);
-            var gid = host.gid_of (account);
             var pair = new Pair () {
                 id = entry.link, local_account = account, local_uid = uid, peer_account = entry.peer_account,
                 peer_id = entry.caller.id, peer_name = entry.peer_name != "" ? entry.peer_name : entry.caller.name,
@@ -221,7 +215,7 @@ namespace Pairing {
             pair.peer_host_keys = entry.their_host_keys;
             pair.alias = store.alias_for (account, pair.peer_name, pair.id);
             var mine = yield host.make_key (account, pair.id);
-            install (pair, home, uid, gid);
+            yield install (pair);
 
             var args = new Json.Object ();
             args.set_string_member ("account", account);
@@ -237,7 +231,7 @@ namespace Pairing {
                 yield network.call (entry.caller.ip != "" ? entry.caller.ip : peer_address (net, entry.caller), pair.id,
                                     pair.my_sign_secret, pair.peer_sign_key, "pair-account-finish", args);
             } catch (GLib.Error e) {
-                SshFiles.remove (home, pair.id);
+                yield forget_ssh (account, pair.id);
                 throw e;
             }
             incoming.unset (link);
@@ -273,17 +267,22 @@ namespace Pairing {
             return known != null && known.dns_name != "" ? known.dns_name : (known != null ? known.ip : who.ip);
         }
 
-        /* The SSH side of a pairing: the peer may sign in with its key, this computer trusts its host keys, and a
-         * name gets there */
-        private void install (Pair pair, string home, int uid, int gid) throws GLib.Error {
+        /* The SSH side of a pairing, in the account's folder */
+        private async void install (Pair pair) throws GLib.Error {
             try {
-                SshFiles.allow (home, uid, gid, pair.id, pair.peer_ssh_key == "" ? "" : pair.peer_ssh_key);
-                SshFiles.trust_host (home, uid, gid, pair.id, pair.alias, pair.peer_host_keys);
-                SshFiles.name_host (home, uid, gid, pair.id, pair.alias,
-                                    pair.peer_dns_name != "" ? pair.peer_dns_name : pair.peer_id, pair.peer_account);
+                yield host.install_ssh (pair.local_account, pair.id, pair.peer_ssh_key, pair.alias, pair.peer_host_keys,
+                                        pair.peer_dns_name != "" ? pair.peer_dns_name : pair.peer_id, pair.peer_account);
             } catch (GLib.Error e) {
-                SshFiles.remove (home, pair.id);
+                yield forget_ssh (pair.local_account, pair.id);
                 throw e;
+            }
+        }
+
+        private async void forget_ssh (string account, string link) {
+            try {
+                yield host.remove_ssh (account, link);
+            } catch (GLib.Error e) {
+                warning ("Could not clean up for %s: %s", link, e.message);
             }
         }
 
@@ -491,7 +490,7 @@ namespace Pairing {
             var host_keys = strings (object, "host-keys");
             if (!Regex.match_simple ("^[0-9a-f]{16}$", link) || a_sign == "" || a_sign.length > 100
                 || a_nonce.length < 16 || a_nonce.length > 64 || host_keys.length > 8 || host_keys.length == 0
-                || str (object, "account") == "" || str (object, "account").length > 64
+                || !SshFiles.valid_account (str (object, "account"))
                 || num (object, "version") != PROTOCOL_VERSION) {
                 throw new LinkError.INVALID ("Bad request");
             }
@@ -537,9 +536,7 @@ namespace Pairing {
             }
             SshFiles.known_host_lines ("check", host_keys);
 
-            var home = host.home_of (wait.account);
             var uid = host.uid_of (wait.account);
-            var gid = host.gid_of (wait.account);
             var pair = new Pair () {
                 id = wait.link, local_account = wait.account, local_uid = uid, peer_account = str (args, "account"),
                 peer_id = caller.id, peer_name = str (args, "name") != "" ? str (args, "name") : caller.name,
@@ -551,10 +548,25 @@ namespace Pairing {
             };
             pair.peer_host_keys = host_keys;
             pair.alias = store.alias_for (wait.account, pair.peer_name, pair.id);
-            if (pair.peer_account == "" || store.between (wait.account, caller.id, pair.peer_account) != null) {
+            if (!SshFiles.valid_account (pair.peer_account)) {
+                throw new LinkError.INVALID ("Bad request");
+            }
+            if (wait.state != "waiting" || store.between (wait.account, caller.id, pair.peer_account) != null) {
                 throw new LinkError.REFUSED ("Already paired");
             }
-            install (pair, home, uid, gid);
+            // Not waiting while the files are written, so that a second answer does nothing
+            wait.state = "finishing";
+            try {
+                yield install (pair);
+            } catch (GLib.Error e) {
+                wait.state = "waiting";
+                throw e;
+            }
+            if (!outgoing.has_key (wait.link)) {
+                // Given up on in the meantime
+                yield forget_ssh (wait.account, wait.link);
+                throw new LinkError.REFUSED ("Not paired: unknown pairing");
+            }
             store.pairs.add (pair);
             store.save ();
             wait.state = "done";
@@ -625,11 +637,7 @@ namespace Pairing {
 
         /* A pairing gone from this computer, without telling anyone */
         public void drop (Pair pair) {
-            try {
-                SshFiles.remove (host.home_of (pair.local_account), pair.id);
-            } catch (GLib.Error e) {
-                warning ("Could not clean up for %s: %s", pair.id, e.message);
-            }
+            forget_ssh.begin (pair.local_account, pair.id);
             store.pairs.remove (pair);
             host.end_desktop.begin (pair.local_account);
             try {

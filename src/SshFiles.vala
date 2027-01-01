@@ -1,5 +1,8 @@
 /* The files an account's SSH uses for one pairing: its key pair, who may sign in, who it trusts, and a name to
- * connect by. Everything is written for a home folder given, and removed again by the pairing's id alone. */
+ * connect by. Everything is written for a home folder given, and removed again by the pairing's id alone.
+ *
+ * All of it runs as the account itself (orbylis-pairing-files), never as root: the folder is the person's to change,
+ * and a link planted in it must not lead anywhere they could not go on their own. */
 namespace Pairing.SshFiles {
     using OrbylisLink;
 
@@ -47,17 +50,15 @@ namespace Pairing.SshFiles {
         return text.str;
     }
 
-    public void make_dir (string path, int uid, int gid) throws GLib.Error {
-        if (!FileUtils.test (path, FileTest.IS_DIR)) {
-            make_dir (Path.get_dirname (path), uid, gid);
-            DirUtils.create (path, 0700);
-            own (path, uid, gid);
+    private void make_dir (string path) throws GLib.Error {
+        if (!FileUtils.test (path, FileTest.IS_DIR) && DirUtils.create_with_parents (path, 0700) != 0) {
+            throw new IOError.FAILED ("Could not make %s: %s", path, strerror (errno));
         }
     }
 
-    private void own (string path, int uid, int gid) {
-        if (uid >= 0) {
-            Posix.chown (path, uid, gid);
+    private void check_link (string link) throws LinkError {
+        if (!Regex.match_simple ("^[0-9a-f]{8,64}$", link)) {
+            throw new LinkError.INVALID ("Not a pairing");
         }
     }
 
@@ -72,10 +73,28 @@ namespace Pairing.SshFiles {
         return "";
     }
 
-    private void write (string path, string text, int mode, int uid, int gid) throws GLib.Error {
-        make_dir (Path.get_dirname (path), uid, gid);
-        FileUtils.set_contents_full (path, text, -1, FileSetContentsFlags.CONSISTENT, mode);
-        own (path, uid, gid);
+    private void write (string path, string text) throws GLib.Error {
+        make_dir (Path.get_dirname (path));
+        FileUtils.set_contents_full (path, text, -1, FileSetContentsFlags.CONSISTENT, 0600);
+    }
+
+    /* Makes the pairing's ed25519 key pair and returns the public half */
+    public string make_key (string home, string link) throws GLib.Error {
+        check_link (link);
+        make_dir (pair_dir (home));
+        var path = key_path (home, link);
+        FileUtils.remove (path);
+        FileUtils.remove (path + ".pub");
+        string errors;
+        int status;
+        Process.spawn_sync (null, { "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", MARK + link, "-f", path }, null,
+                            SpawnFlags.SEARCH_PATH, null, null, out errors, out status);
+        if (status != 0) {
+            throw new IOError.FAILED ("ssh-keygen: %s", errors.strip ());
+        }
+        string text;
+        FileUtils.get_contents (path + ".pub", out text);
+        return text.strip ();
     }
 
     private string drop_lines (string text, string tag) {
@@ -88,39 +107,51 @@ namespace Pairing.SshFiles {
         return kept.str;
     }
 
+    /* An account name and a host name go into ssh_config as they are: nothing that could add a line or an option */
+    public bool valid_account (string name) {
+        return Regex.match_simple ("^[A-Za-z0-9_][A-Za-z0-9_.@-]{0,63}\\$?\\z", name);
+    }
+
+    private bool valid_host (string name) {
+        return Regex.match_simple ("^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,254}\\z", name);
+    }
+
     /* Lets the peer's key sign in to this account, once for the pairing */
-    public void allow (string home, int uid, int gid, string link, string peer_public_key) throws GLib.Error {
+    public void allow (string home, string link, string peer_public_key) throws GLib.Error {
         var path = Path.build_filename (home, ".ssh", "authorized_keys");
         var text = drop_lines (read (path), link) + authorized_line (peer_public_key, link) + "\n";
-        write (path, text, 0600, uid, gid);
+        write (path, text);
     }
 
     /* Trusts the peer's host keys under `alias`, and nothing else for that name */
-    public void trust_host (string home, int uid, int gid, string link, string alias, string[] host_keys) throws GLib.Error {
+    public void trust_host (string home, string link, string alias, string[] host_keys) throws GLib.Error {
+        check_link (link);
         var path = known_hosts_path (home);
         var text = drop_lines (read (path), alias) + known_host_lines (alias, host_keys);
-        write (path, text, 0600, uid, gid);
+        write (path, text);
         // So that removing the pairing finds them by its id as well as by the name
-        write (Path.build_filename (pair_dir (home), link + ".alias"), alias, 0600, uid, gid);
+        write (Path.build_filename (pair_dir (home), link + ".alias"), alias);
     }
 
     /* `ssh <alias>` goes to the peer, as its account, with this pairing's key, checking the pinned host key only */
-    public void name_host (string home, int uid, int gid, string link, string alias, string host_name,
-                           string peer_account) throws GLib.Error {
+    public void name_host (string home, string link, string alias, string host_name, string peer_account) throws GLib.Error {
+        if (!valid_account (peer_account) || !valid_host (alias) || !valid_host (host_name)) {
+            throw new LinkError.INVALID ("Not a name that can go in the SSH configuration");
+        }
         var path = config_path (home);
         var text = drop_blocks (read (path), link);
         text += "# %s%s\nHost %s\n    HostName %s\n    User %s\n    IdentityFile %s\n    IdentitiesOnly yes\n"
               .printf (MARK, link, alias, host_name, peer_account, key_path (home, link))
               + "    UserKnownHostsFile %s\n    StrictHostKeyChecking yes\n    HostKeyAlias %s\n    PasswordAuthentication no\n"
               .printf (known_hosts_path (home), alias);
-        write (path, text, 0600, uid, gid);
+        write (path, text);
 
         // The user's own ssh_config has to read it
         var main_path = Path.build_filename (home, ".ssh", "config");
         var main_text = read (main_path);
         var include = "Include " + config_path (home);
         if (!(include in main_text)) {
-            write (main_path, include + "\n" + main_text, 0600, uid, gid);
+            write (main_path, include + "\n" + main_text);
         }
     }
 
@@ -138,32 +169,22 @@ namespace Pairing.SshFiles {
         return kept.str;
     }
 
-    /* Rewrites a file that is already there, keeping whose it is. Run as root, so a plain write would hand the
-     * account's own authorized_keys or ssh config to root, and ssh and sshd refuse files that are not the account's. */
-    private void rewrite (string path, string text) throws GLib.Error {
-        Posix.Stat info;
-        var have = Posix.stat (path, out info) == 0;
-        FileUtils.set_contents_full (path, text, -1, FileSetContentsFlags.CONSISTENT, 0600);
-        if (have) {
-            Posix.chown (path, info.st_uid, info.st_gid);
-        }
-    }
-
     /* Everything written for the pairing: the key pair, the line, the host keys and the name */
     public void remove (string home, string link) {
         try {
+            check_link (link);
             var auth = Path.build_filename (home, ".ssh", "authorized_keys");
             if (FileUtils.test (auth, FileTest.EXISTS)) {
-                rewrite (auth, drop_lines (read (auth), link));
+                write (auth, drop_lines (read (auth), link));
             }
             var alias_file = Path.build_filename (pair_dir (home), link + ".alias");
             var alias = read (alias_file).strip ();
             if (alias != "") {
                 var known = known_hosts_path (home);
-                rewrite (known, drop_lines (read (known), alias));
+                write (known, drop_lines (read (known), alias));
             }
             if (FileUtils.test (config_path (home), FileTest.EXISTS)) {
-                rewrite (config_path (home), drop_blocks (read (config_path (home)), link));
+                write (config_path (home), drop_blocks (read (config_path (home)), link));
             }
         } catch (GLib.Error e) {
             warning ("Could not clean up SSH for %s: %s", link, e.message);

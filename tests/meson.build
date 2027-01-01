@@ -19,3 +19,12 @@ test('services', executable('test-services', core_files, channel_files, test_fil
     dependencies: core_deps + [dependency('gio-unix-2.0'), dependency('polkit-gobject-1')],
     vala_args: ['--vapidir', meson.project_source_root() / 'vapi', '--pkg', 'config'],
     build_by_default: false), timeout: 60)
+
+# Needs root in a throwaway container (tests/real-host.sh); skips otherwise
+test('real-host', executable('test-real-host', core_files, 'TestRealHost.vala',
+    meson.project_source_root() / 'src' / 'Desktop.vala',
+    meson.project_source_root() / 'src' / 'RealHost.vala',
+    meson.project_source_root() / 'src' / 'Services.vala',
+    dependencies: core_deps + [dependency('gio-unix-2.0')],
+    vala_args: ['--vapidir', meson.project_source_root() / 'vapi', '--pkg', 'config']),
+    args: [files_exe.full_path()], depends: files_exe)

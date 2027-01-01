@@ -15,6 +15,7 @@ datadir = prefix / get_option('datadir')
 add_project_arguments(
     '-DGETTEXT_PACKAGE="@0@"'.format(meson.project_name()),
     '-DLOCALEDIR="@0@"'.format(prefix / get_option('localedir')),
+    '-DLIBEXECDIR="@0@"'.format(libexecdir),
     language: 'c'
 )
 

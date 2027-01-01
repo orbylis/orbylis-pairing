@@ -113,19 +113,108 @@ namespace Pairing {
             return output ?? "";
         }
 
-        public async string make_key (string account, string link) throws GLib.Error {
-            var home = home_of (account);
+        /* The program that changes the files in a home, run as that account: never as root */
+        public string files_helper { get; set; default = Path.build_filename (LIBEXECDIR, "orbylis-pairing-files"); }
+        public const uint FILES_SECONDS = 30;
+
+        // One at a time, so that two changes never read the same authorized_keys
+        private class Turn {
+            public SourceFunc resume;
+            public Turn (owned SourceFunc resume) {
+                this.resume = (owned) resume;
+            }
+        }
+        private bool files_busy = false;
+        private Gee.ArrayQueue<Turn> files_waiting = new Gee.ArrayQueue<Turn> ();
+
+        private async void take_turn () {
+            if (files_busy) {
+                files_waiting.offer (new Turn (take_turn.callback));
+                yield;
+            }
+            files_busy = true;
+        }
+
+        private void give_turn () {
+            var next = files_waiting.poll ();
+            if (next == null) {
+                files_busy = false;
+            } else {
+                Idle.add (() => {
+                    next.resume ();
+                    return Source.REMOVE;
+                });
+            }
+        }
+
+        private async string files (string account, Json.Builder request) throws GLib.Error {
             var uid = uid_of (account);
             var gid = gid_of (account);
-            SshFiles.make_dir (SshFiles.pair_dir (home), uid, gid);
-            var path = SshFiles.key_path (home, link);
-            FileUtils.remove (path);
-            yield run ({ "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", SshFiles.MARK + link, "-f", path });
-            Posix.chown (path, uid, gid);
-            Posix.chown (path + ".pub", uid, gid);
-            string text;
-            FileUtils.get_contents (path + ".pub", out text);
-            return text.strip ();
+            var home = home_of (account);
+            if (uid == 0) {
+                throw new LinkError.REFUSED ("Not for root");
+            }
+            request.set_member_name ("home").add_string_value (home);
+            request.end_object ();
+            var input = to_json (request.get_root ());
+
+            yield take_turn ();
+            uint timer = 0;
+            try {
+                var launcher = new SubprocessLauncher (SubprocessFlags.STDIN_PIPE | SubprocessFlags.STDOUT_PIPE
+                                                       | SubprocessFlags.STDERR_PIPE);
+                launcher.set_environ ({ "PATH=/usr/bin", "LANG=C.UTF-8", "HOME=" + home });
+                var process = launcher.spawnv ({ "setpriv", "--reuid=%d".printf (uid), "--regid=%d".printf (gid),
+                                                 "--init-groups", "--inh-caps=-all", "--no-new-privs", "--", files_helper });
+                // A pipe put where a file should be would otherwise hold everyone's pairings up for good
+                timer = Timeout.add_seconds (FILES_SECONDS, () => {
+                    timer = 0;
+                    process.force_exit ();
+                    return Source.REMOVE;
+                });
+                string? output, errors;
+                yield process.communicate_utf8_async (input, null, out output, out errors);
+                if (!process.get_successful ()) {
+                    throw new LinkError.FAILED ("Could not change the SSH files of %s: %s", account, (errors ?? "").strip ());
+                }
+                return output ?? "";
+            } finally {
+                if (timer != 0) {
+                    Source.remove (timer);
+                }
+                give_turn ();
+            }
+        }
+
+        private static Json.Builder request (string op, string link) {
+            var builder = new Json.Builder ();
+            builder.begin_object ();
+            builder.set_member_name ("op").add_string_value (op);
+            builder.set_member_name ("link").add_string_value (link);
+            return builder;
+        }
+
+        public async string make_key (string account, string link) throws GLib.Error {
+            return (yield files (account, request ("make-key", link))).strip ();
+        }
+
+        public async void install_ssh (string account, string link, string peer_key, string alias, string[] host_keys,
+                                       string host_name, string peer_account) throws GLib.Error {
+            var builder = request ("install", link);
+            builder.set_member_name ("peer-key").add_string_value (peer_key);
+            builder.set_member_name ("alias").add_string_value (alias);
+            builder.set_member_name ("host-keys").begin_array ();
+            foreach (unowned var key in host_keys) {
+                builder.add_string_value (key);
+            }
+            builder.end_array ();
+            builder.set_member_name ("host-name").add_string_value (host_name);
+            builder.set_member_name ("peer-account").add_string_value (peer_account);
+            yield files (account, builder);
+        }
+
+        public async void remove_ssh (string account, string link) throws GLib.Error {
+            yield files (account, request ("remove", link));
         }
 
         public async Sudo.State sudo_state (string account) {

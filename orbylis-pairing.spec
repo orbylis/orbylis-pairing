@@ -29,6 +29,8 @@ BuildRequires:  openssh-clients
 Requires:       tailscale
 Requires:       polkit
 Requires:       systemd
+# setpriv, to change a home as its owner
+Requires:       util-linux
 Requires:       dbus-common
 Requires:       firewalld-filesystem
 # Computers reach each other through the one sshd, with a key of their own for each pairing
@@ -74,6 +76,7 @@ service on the other computer. Settings, Paired Computers is its client.
 %{_bindir}/orbylis-pairing-bridge
 %{_libexecdir}/orbylis-pairingd
 %{_libexecdir}/orbylis-pairing-agent
+%{_libexecdir}/orbylis-pairing-files
 %{_unitdir}/orbylis-pairingd.service
 %{_userunitdir}/orbylis-pairing-agent.service
 %{_datadir}/dbus-1/system-services/org.orbylis.PairingD1.service

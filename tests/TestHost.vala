@@ -44,15 +44,19 @@ namespace Pairing {
         }
 
         public async string make_key (string account, string link) throws GLib.Error {
+            return SshFiles.make_key (home_of (account), link);
+        }
+
+        public async void install_ssh (string account, string link, string peer_key, string alias, string[] host_keys,
+                                       string host_name, string peer_account) throws GLib.Error {
             var home = home_of (account);
-            SshFiles.make_dir (SshFiles.pair_dir (home), -1, -1);
-            var path = SshFiles.key_path (home, link);
-            var process = new Subprocess (SubprocessFlags.STDOUT_SILENCE | SubprocessFlags.STDERR_SILENCE,
-                                          "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "orbylis-pair:" + link, "-f", path);
-            yield process.wait_async ();
-            string text;
-            FileUtils.get_contents (path + ".pub", out text);
-            return text.strip ();
+            SshFiles.allow (home, link, peer_key);
+            SshFiles.trust_host (home, link, alias, host_keys);
+            SshFiles.name_host (home, link, alias, host_name, peer_account);
+        }
+
+        public async void remove_ssh (string account, string link) throws GLib.Error {
+            SshFiles.remove (home_of (account), link);
         }
 
         public async Sudo.State sudo_state (string account) {

@@ -17,6 +17,12 @@ namespace Pairing {
         public abstract string[] host_keys ();
         /* Makes an ed25519 key pair for the pairing in the account's folder and returns the public half */
         public abstract async string make_key (string account, string link) throws GLib.Error;
+        /* The SSH side of a pairing in the account's folder (SshFiles): the peer may sign in, its host keys are
+         * trusted, and a name gets there */
+        public abstract async void install_ssh (string account, string link, string peer_key, string alias,
+                                                string[] host_keys, string host_name, string peer_account) throws GLib.Error;
+        /* Takes all of that away again */
+        public abstract async void remove_ssh (string account, string link) throws GLib.Error;
         public abstract async Sudo.State sudo_state (string account);
         /* Starts sshd's socket, so that the other computer can sign in */
         public abstract async void enable_ssh () throws GLib.Error;

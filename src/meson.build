@@ -23,6 +23,15 @@ executable(
     install_dir: libexecdir
 )
 
+# Run by the daemon as the account, for everything it changes in a home folder
+files_exe = executable(
+    'orbylis-pairing-files',
+    'FilesMain.vala', 'SshFiles.vala',
+    dependencies: core_deps,
+    install: true,
+    install_dir: libexecdir
+)
+
 bridge_exe = executable(
     'orbylis-pairing-bridge',
     'Bridge.vala', 'Services.vala',
