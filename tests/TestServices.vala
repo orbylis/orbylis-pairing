@@ -626,6 +626,28 @@ private void script (string directory, string name, string body) {
     }
 }
 
+private void test_own_client () {
+    var path = Path.build_filename (root, "apps.json");
+    var policy = new AppPolicy (path);
+
+    /* A service's own client needs no asking, and one nobody has listed stays unlisted */
+    assert_true (policy.allows_client ("p1", "org.example.Own", true));
+    assert_cmpstr (policy.to_json_for ("p1"), CompareOperator.EQ, "[]");
+    assert_false (policy.allows_client ("p1", "org.example.Chat", false));
+
+    /* Refused before this computer knew it was the service's client: let in, and shown as on */
+    policy.asked ("p1", "org.example.Own");
+    assert_false (policy.allows_client ("p1", "org.example.Own", false));
+    assert_true (policy.allows_client ("p1", "org.example.Own", true));
+    assert_true (new AppPolicy (path).allows ("p1", "org.example.Own"));
+
+    /* Turned off by the person: stays off, also after another try and a restart */
+    policy.set_allowed ("p1", "org.example.Own", false);
+    assert_false (policy.allows_client ("p1", "org.example.Own", true));
+    policy.asked ("p1", "org.example.Own");
+    assert_false (new AppPolicy (path).allows_client ("p1", "org.example.Own", true));
+}
+
 int main (string[] args) {
     Test.init (ref args);
     assert_cmpint (Sodium.init (), CompareOperator.GE, 0);
@@ -651,6 +673,7 @@ int main (string[] args) {
     suite.add (new TestCase ("daemon", set_up, (fixture) => test_daemon (), tear_down));
     suite.add (new TestCase ("desktop", set_up, (fixture) => test_desktop (), tear_down));
     suite.add (new TestCase ("pairing1", set_up, (fixture) => test_pairing1 (), tear_down));
+    suite.add (new TestCase ("own-client", set_up, (fixture) => test_own_client (), tear_down));
     TestSuite.get_root ().add_suite ((owned) suite);
     var result = Test.run ();
     test_bus.stop ();

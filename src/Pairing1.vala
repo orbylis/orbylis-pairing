@@ -117,8 +117,7 @@ namespace Pairing {
         public async string open_channel (string peer, string service, BusName sender) throws GLib.Error {
             var app = yield caller_app (sender);
             /* A service's own client needs no asking, unless it has been turned off */
-            var own_client = services.allows_by_default (service, app) && !policy.knows (peer, app);
-            if (!policy.allows (peer, app) && !own_client) {
+            if (!policy.allows_client (peer, app, services.allows_by_default (service, app))) {
                 policy.asked (peer, app);
                 peer_changed (peer);
                 throw new IOError.PERMISSION_DENIED (dgettext (null, "%s may not use that computer. Allow it in Settings, under Paired Computers."), app);

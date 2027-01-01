@@ -4,7 +4,7 @@
 namespace Pairing {
     public class AppPolicy : Object {
         public string path { get; construct; }
-        /* peer id -> app id -> "allowed" or "asked" */
+        /* peer id -> app id -> "allowed", "asked" (refused until the person allows it) or "denied" (turned off) */
         private HashTable<string, HashTable<string, string>> table = new HashTable<string, HashTable<string, string>> (str_hash, str_equal);
 
         public AppPolicy (string path) {
@@ -64,10 +64,22 @@ namespace Pairing {
             return apps != null && apps[app] == "allowed";
         }
 
-        /* Whether the person, or an earlier try, has put this app on the list for this computer */
-        public bool knows (string peer, string app) {
+        /* As allows(), for an app a service may name as its own client: that one needs no asking unless the person
+         * turned it off. A try that was refused before the service was known here does not count as turning it off. */
+        public bool allows_client (string peer, string app, bool own_client) {
+            if (allows (peer, app)) {
+                return true;
+            }
             var apps = table[peer];
-            return apps != null && apps.contains (app);
+            var state = apps != null ? apps[app] : null;
+            if (!own_client || state == "denied") {
+                return false;
+            }
+            if (state != null) {
+                // Settings lists it: show it as on
+                set_allowed (peer, app, true);
+            }
+            return true;
         }
 
         /* An app tried and was not allowed: shown in Settings from now on */
@@ -80,7 +92,7 @@ namespace Pairing {
         }
 
         public void set_allowed (string peer, string app, bool allowed) {
-            set_state (peer, app, allowed ? "allowed" : "asked");
+            set_state (peer, app, allowed ? "allowed" : "denied");
             save ();
         }
 
